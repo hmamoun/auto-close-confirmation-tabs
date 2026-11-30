@@ -1,10 +1,10 @@
 # Auto Close Confirmation Tabs
 
-[![GitHub release](https://img.shields.io/github/v/release/HayanAtWork/auto-close-confirmation-tabs)](https://github.com/HayanAtWork/auto-close-confirmation-tabs/releases)
+[![GitHub release](https://img.shields.io/github/v/release/hmamoun/auto-close-confirmation-tabs)](https://github.com/hmamoun/auto-close-confirmation-tabs/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-node%20--test-green.svg)](tests/extension.test.js)
+[![Tests](https://github.com/hmamoun/auto-close-confirmation-tabs/actions/workflows/test.yml/badge.svg)](https://github.com/hmamoun/auto-close-confirmation-tabs/actions/workflows/test.yml)
 
-**[Website](https://hayanatwork.github.io/auto-close-confirmation-tabs/)** |
+**[Website](https://hmamoun.github.io/auto-close-confirmation-tabs/)** |
 [Privacy](PRIVACY.md) |
 [Support](SUPPORT.md) |
 [Changelog](CHANGELOG.md)
@@ -13,7 +13,7 @@ Chrome extension that automatically closes an HTTPS authentication tab after con
 
 ## Download
 
-Chrome Web Store publication is in progress. Until it is published, install the latest [GitHub release](https://github.com/HayanAtWork/auto-close-confirmation-tabs/releases) as an unpacked extension.
+Chrome Web Store publication is in progress. Until it is published, install the latest [GitHub release](https://github.com/hmamoun/auto-close-confirmation-tabs/releases) as an unpacked extension.
 
 ## Configure
 
@@ -56,8 +56,8 @@ Run the automated checks with `node --test tests/extension.test.js` (Node.js 22 
 - Suggested single-purpose statement: “Close configured HTTPS authentication tabs after their confirmation text appears.”
 - Suggested listing description: “Automatically close browser authentication tabs after a confirmation message and a countdown. Configure hostnames, text, and delays, or select text from an open tab. Site access is requested only for chosen hostnames; page text is checked locally and is not sent to the developer or third parties.”
 - Create the listing in the Chrome Web Store Developer Dashboard and fill out the single-purpose, privacy, and data-use disclosures accurately.
-- After publishing this repository publicly, use `https://github.com/HayanAtWork/auto-close-confirmation-tabs/blob/main/PRIVACY.md` in the privacy-policy field.
+- After publishing this repository publicly, use `https://github.com/hmamoun/auto-close-confirmation-tabs/blob/main/PRIVACY.md` in the privacy-policy field.
 - Use the 1280×800 screenshots and 440×280/1400×560 promotional assets in [store-listing/png](store-listing/png).
-- Provide a support URL: https://github.com/HayanAtWork/auto-close-confirmation-tabs/blob/main/SUPPORT.md
+- Provide a support URL: https://github.com/hmamoun/auto-close-confirmation-tabs/blob/main/SUPPORT.md
 - Test the packaged extension in Chrome, then upload a ZIP with `manifest.json` and the extension files at its root.
-- Explain the `scripting` and `storage` permissions, optional temporary `tabs` access for the tab picker, and site access requested only for chosen hostnames.
+- Explain the `scripting` and `storage` permissions, optional temporary `tabs` access for the tab picker, and site access requested only for chosen hostnames. Ready-to-paste justifications, including for the broad `https://*/*` optional host permission, are in [store-listing/permission-justifications.md](store-listing/permission-justifications.md).
