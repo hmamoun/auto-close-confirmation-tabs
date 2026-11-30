@@ -1,7 +1,7 @@
 # Support
 
 For setup help, troubleshooting, bugs, or feature requests, open a
-[GitHub issue](https://github.com/HayanAtWork/auto-close-confirmation-tabs/issues/new/choose).
+[GitHub issue](https://github.com/hmamoun/auto-close-confirmation-tabs/issues/new/choose).
 
 ## Setup
 

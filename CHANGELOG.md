@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.3
+
+- Fixed the watcher being permanently disabled after a failed close request, and re-armed it after back/forward cache restores.
+- Content-script registration is now updated in place so a failure keeps the previous working script.
+- Legacy settings are validated before migration.
+- Added permission justifications for Chrome Web Store review.
+- Styled the options page and replaced the Snowflake-specific placeholder and prefilled text with generic ones.
+- Refreshed the icon, screenshots and promotional images.
+
 ## 1.1.2
 
 - Added page-title and current-tab-position sorting to the open-tab picker.
