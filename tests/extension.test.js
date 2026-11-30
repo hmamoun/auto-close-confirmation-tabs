@@ -6,12 +6,13 @@ const vm = require("node:vm");
 const rule = (id, host, text, delay = 3) => ({ id, host, text, delay });
 const flush = () => new Promise(setImmediate);
 
-function contentHarness(rules, text = "") {
+function contentHarness(rules, text = "", { failSend = false } = {}) {
   let now = 0;
   let nextTimer = 0;
   let observer;
   let changeListener;
   const timers = new Map();
+  const windowListeners = {};
   const messages = [];
   const notices = [];
   const document = {
@@ -38,21 +39,25 @@ function contentHarness(rules, text = "") {
       timers.set(id, { callback, at: now + delay });
       return id;
     },
-    clearTimeout(id) { timers.delete(id); }
+    clearTimeout(id) { timers.delete(id); },
+    addEventListener(type, listener) { windowListeners[type] = listener; }
   };
   const chrome = {
     storage: {
       local: { get: async () => ({ rules }) },
       onChanged: { addListener: (listener) => { changeListener = listener; } }
     },
-    runtime: { sendMessage: async (message) => { messages.push(message); } }
+    runtime: { sendMessage: async (message) => {
+      messages.push(message);
+      if (failSend) throw new Error("send failed");
+    } }
   };
   const clock = class extends Date { static now() { return now; } };
   vm.runInNewContext(fs.readFileSync("content.js", "utf8"), {
     chrome, window, document, MutationObserver, Date: clock, console
   });
   return {
-    document, messages, notices,
+    document, messages, notices, windowListeners,
     changeRules(newRules) { changeListener({ rules: { newValue: newRules } }, "local"); },
     mutate() { observer.callback(); },
     advance(milliseconds) {
@@ -113,11 +118,33 @@ test("removed confirmation text prevents closing and the page resumes watching",
   assert.equal(page.messages.length, 1);
 });
 
+test("a failed close request does not permanently suppress the watcher", async () => {
+  const page = contentHarness([rule("one", "auth.example.com", "done")], "done", { failSend: true });
+  await flush();
+  page.advance(3100);
+  await flush();
+  assert.equal(page.messages.length, 1);
+  page.advance(3100);
+  await flush();
+  assert.equal(page.messages.length, 2);
+});
+
+test("restoring a page from the back/forward cache re-arms the watcher", async () => {
+  const page = contentHarness([rule("one", "auth.example.com", "done")], "done");
+  await flush();
+  page.advance(3100);
+  assert.equal(page.messages.length, 1);
+  page.windowListeners.pageshow({ persisted: true });
+  page.advance(3100);
+  assert.equal(page.messages.length, 2);
+});
+
 function backgroundHarness(initialStorage, permittedHosts) {
   const storage = { ...initialStorage };
   const listeners = {};
   const scripts = [];
   const closed = [];
+  let failUpdate = false;
   const chrome = {
     storage: { local: {
       async get() { return { ...storage }; },
@@ -128,7 +155,11 @@ function backgroundHarness(initialStorage, permittedHosts) {
     scripting: {
       async getRegisteredContentScripts() { return [...scripts]; },
       async unregisterContentScripts() { scripts.length = 0; },
-      async registerContentScripts(items) { scripts.push(...items); }
+      async registerContentScripts(items) { scripts.push(...items); },
+      async updateContentScripts(items) {
+        if (failUpdate) throw new Error("update failed");
+        scripts.splice(0, scripts.length, ...items);
+      }
     },
     tabs: {
       async get() { return { url: "https://auth.example.com/done" }; },
@@ -145,7 +176,7 @@ function backgroundHarness(initialStorage, permittedHosts) {
   const configure = () => new Promise((resolve) => {
     listeners.message({ type: "configure-confirmation-monitor" }, {}, resolve);
   });
-  return { storage, scripts, closed, listeners, configure };
+  return { storage, scripts, closed, listeners, configure, failUpdate() { failUpdate = true; } };
 }
 
 test("migration preserves the previous rule and registers each permitted host once", async () => {
@@ -160,6 +191,32 @@ test("migration preserves the previous rule and registers each permitted host on
   app.storage.rules.push(rule("two", "auth.example.com", "another"));
   await app.configure();
   assert.equal(app.scripts[0].matches.length, 1);
+});
+
+test("migration ignores invalid legacy settings", async () => {
+  for (const settings of [
+    { host: "https://bad.example.com/x", text: "done" },
+    { host: "auth.example.com", text: "   " },
+    { host: 5, text: "done" }
+  ]) {
+    const app = backgroundHarness({ settings }, ["https://auth.example.com/*"]);
+    assert.equal((await app.configure()).ok, true);
+    assert.equal(app.storage.rules, undefined);
+    assert.equal(app.scripts.length, 0);
+  }
+});
+
+test("a failed registration update keeps the previous content script", async () => {
+  const app = backgroundHarness(
+    { rules: [rule("one", "auth.example.com", "done")] },
+    ["https://auth.example.com/*"]
+  );
+  assert.equal((await app.configure()).ok, true);
+  assert.equal(app.scripts.length, 1);
+  app.failUpdate();
+  app.storage.rules.push(rule("two", "other.example.com", "x"));
+  await app.configure();
+  assert.equal(app.scripts.length, 1);
 });
 
 test("registration monitors all permitted hosts and reports missing access", async () => {
