@@ -1,12 +1,21 @@
 const CONTENT_SCRIPT_ID = "snowflake-dbt-confirmation-watcher";
 let registration = Promise.resolve();
 
+const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+const isValidHost = (host) =>
+  typeof host === "string" && host.length > 0 && host.length <= 253 &&
+  host === host.toLowerCase() &&
+  host.split(".").every((label) => label.length <= 63 && HOST_LABEL.test(label));
+
 const getRules = async () => {
   const { rules, settings } = await chrome.storage.local.get(["rules", "settings"]);
   if (Array.isArray(rules)) {
     return rules;
   }
-  if (settings?.host && settings?.text) {
+  if (
+    isValidHost(settings?.host) &&
+    typeof settings?.text === "string" && settings.text.trim()
+  ) {
     const migrated = [{
       id: crypto.randomUUID(),
       host: settings.host,
@@ -35,17 +44,20 @@ const registerContentScript = async () => {
   const existing = await chrome.scripting.getRegisteredContentScripts({
     ids: [CONTENT_SCRIPT_ID]
   });
-  if (existing.length) {
+  const script = {
+    id: CONTENT_SCRIPT_ID,
+    matches: permitted,
+    js: ["content.js"],
+    runAt: "document_idle",
+    persistAcrossSessions: true
+  };
+  // Update in place so a failure never leaves the previous working script removed.
+  if (permitted.length && existing.length) {
+    await chrome.scripting.updateContentScripts([script]);
+  } else if (permitted.length) {
+    await chrome.scripting.registerContentScripts([script]);
+  } else if (existing.length) {
     await chrome.scripting.unregisterContentScripts({ ids: [CONTENT_SCRIPT_ID] });
-  }
-  if (permitted.length) {
-    await chrome.scripting.registerContentScripts([{
-      id: CONTENT_SCRIPT_ID,
-      matches: permitted,
-      js: ["content.js"],
-      runAt: "document_idle",
-      persistAcrossSessions: true
-    }]);
   }
   if (permitted.length !== origins.length) {
     throw new Error("Some rules lack site access. Edit and save those rules to grant permission.");

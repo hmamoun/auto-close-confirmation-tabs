@@ -56,7 +56,11 @@
           ruleId: rule.id,
           text: rule.text,
           delay: rule.delay
-        }).catch((error) => console.error("Could not request closing the confirmation tab:", error));
+        }).catch((error) => {
+          console.error("Could not request closing the confirmation tab:", error);
+          closeRequested = false;
+          applyRules(latestRules);
+        });
         return;
       }
       notice.textContent = `Closing this tab in ${remaining} second${remaining === 1 ? "" : "s"}...`;
@@ -110,6 +114,13 @@
       window.clearTimeout(scheduledCheck);
     }, 60000);
   };
+
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && closeRequested) {
+      closeRequested = false;
+      applyRules(latestRules);
+    }
+  });
 
   let rulesChanged = false;
   chrome.storage.onChanged.addListener((changes, areaName) => {
